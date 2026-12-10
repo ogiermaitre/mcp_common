@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Refuse a commit whose files contain one of the owner's private strings (tailnet name, host
+# names, personal addresses).
+#
+# The repository is public: the list cannot live in it, since it holds the very strings it keeps
+# out. It is read from outside, one fixed string per line (case-insensitive, # starts a comment).
+# Without the list the commit is refused: a missing guard must not look like a clean check.
+set -euo pipefail
+
+patterns_file="${MCP_PRIVATE_PATTERNS:-$HOME/.config/mcp-servers/private-patterns.txt}"
+if [[ ! -r "$patterns_file" ]]; then
+    echo "check-private-patterns: no list at $patterns_file (set MCP_PRIVATE_PATTERNS to another file)" >&2
+    exit 1
+fi
+
+patterns="$(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$patterns_file" || true)"
+if [[ -z "$patterns" ]]; then
+    echo "check-private-patterns: $patterns_file lists no string" >&2
+    exit 1
+fi
+
+# /usr/bin/grep explicitly: an interactive shell's grep may be a wrapper with other defaults.
+if /usr/bin/grep -n -i -F -H -e "$patterns" -- "$@"; then
+    echo "check-private-patterns: private strings above; keep them in the configuration, not in this repository" >&2
+    exit 1
+fi

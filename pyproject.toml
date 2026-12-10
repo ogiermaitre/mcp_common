@@ -1,0 +1,60 @@
+[project]
+name = "mcp-common"
+version = "0.1.0"
+description = "Shared base for personal remote MCP servers: GitHub OAuth with an allowlist, configuration, call log, health endpoint"
+readme = "README.md"
+authors = [
+    { name = "Ogier Maitre", email = "ogier@maitre.li" }
+]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "fastmcp>=4.2.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "black>=26.12.0",
+    "isort>=9.0.2",
+    "pylint>=4.2.0",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+# Single quotes kept (skip-string-normalization): the code comes from calendar_mcp, written that way.
+[tool.black]
+line-length = 120
+skip-string-normalization = true
+
+[tool.isort]
+profile = "black"
+line_length = 120
+
+[tool.pylint.format]
+max-line-length = 120
+
+[tool.pylint."messages control"]
+# Docstrings: required where they say something, not on every test; the rest is noise for this code.
+disable = [
+    "missing-module-docstring",
+    "missing-function-docstring",
+    "too-few-public-methods",
+    "too-many-arguments",
+    "too-many-positional-arguments",
+    # pytest fixtures are parameters named like the fixture they receive.
+    "redefined-outer-name",
+]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "standard"
