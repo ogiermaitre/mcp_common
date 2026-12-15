@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Mapping, Sequence
 from typing import TypedDict
+from urllib.parse import urlsplit
 
 from fastmcp import FastMCP
 from fastmcp.server.auth import AuthProvider
@@ -85,6 +86,32 @@ def configure_logging() -> None:
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
 
 
+class RequestGuard(TypedDict):
+    """Host and Origin rules for FastMCP's request guard."""
+
+    allowed_hosts: list[str]
+    allowed_origins: list[str]
+
+
+def request_guard(settings: ServerSettings) -> RequestGuard:
+    """Allow the public host name of `BASE_URL`, and any Origin.
+
+    Since FastMCP 4.2.9, a server listening on a loopback address refuses requests whose Host is
+    not local (421 Misdirected Request), against DNS rebinding. Behind the Tailscale sidecar the
+    server listens on 127.0.0.1, and Funnel's requests carry the public name: that name is
+    allowed, and other names are still refused. Origin is left unchecked, as before 4.2.9: the
+    clients (claude.ai's backend) are not browsers, and the Origin they send is not documented."""
+    host = urlsplit(settings.base_url).hostname or 'localhost'
+    return {'allowed_hosts': [host], 'allowed_origins': ['*']}
+
+
 def run(server: FastMCP, settings: ServerSettings) -> None:
     """Serve over Streamable HTTP at `/mcp`, until stopped."""
-    server.run(transport='http', host=settings.host, port=settings.port, path=MCP_PATH, show_banner=False)
+    server.run(
+        transport='http',
+        host=settings.host,
+        port=settings.port,
+        path=MCP_PATH,
+        show_banner=False,
+        **request_guard(settings),
+    )

@@ -1,6 +1,6 @@
 [project]
 name = "mcp-common"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shared base for personal remote MCP servers: GitHub OAuth with an allowlist, configuration, call log, health endpoint"
 readme = "README.md"
 authors = [

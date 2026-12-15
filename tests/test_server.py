@@ -8,7 +8,7 @@ from fastmcp.exceptions import ToolError
 from starlette.testclient import TestClient
 
 from mcp_common.config import GitHubAuthConfig, ServerSettings
-from mcp_common.server import HEALTH_PATH, create_server
+from mcp_common.server import HEALTH_PATH, create_server, request_guard
 
 DEV_SETTINGS = ServerSettings(host='127.0.0.1', port=8000, base_url='http://localhost:8000', auth=None)
 
@@ -80,3 +80,18 @@ async def test_audit_logs_errors(caplog: pytest.LogCaptureFixture) -> None:
             await client.call_tool('fail', {})
     lines = [record.getMessage() for record in caplog.records if record.name == 'test.audit']
     assert lines and 'tool=fail caller=- args={} error=ToolError' in lines[0]
+
+
+def test_request_guard_allows_the_public_name_only():
+    """The guard FastMCP 4.2.9 puts on a server bound to 127.0.0.1, as `run` configures it."""
+    settings = ServerSettings(host='127.0.0.1', port=8000, base_url='https://agenda.example.ts.net', auth=None)
+    app = create_server('test', 'Test server.', settings).http_app(
+        path='/mcp', host_origin_protection='auto', **request_guard(settings)
+    )
+    client = TestClient(app)
+    assert client.get(HEALTH_PATH, headers={'Host': 'agenda.example.ts.net'}).status_code == 200
+    assert client.get(HEALTH_PATH, headers={'Host': 'localhost:8000'}).status_code == 200
+    assert client.get(HEALTH_PATH, headers={'Host': 'other.example.net'}).status_code == 421
+    # A client sending an Origin of its own (a browser-based one) is not refused.
+    origin = {'Host': 'agenda.example.ts.net', 'Origin': 'https://claude.ai'}
+    assert client.get(HEALTH_PATH, headers=origin).status_code == 200
