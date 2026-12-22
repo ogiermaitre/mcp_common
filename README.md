@@ -18,6 +18,9 @@ this code; all of them come from each server's configuration.
   arguments listed in `logged_arguments` are logged.
 - **`ping` tool and `GET /health`**: a tool without effect and an unauthenticated health check,
   for clients and smoke tests.
+- **OAuth clients** (`AllowlistGitHubProvider`): authorization codes are only sent to claude.ai's
+  callback or to the person's own machine (`CLIENT_REDIRECT_URIS`), and a client registration
+  unused for 30 days expires. Another hosted client needs its callback added to that list.
 - **Host check behind a proxy** (`run`): FastMCP 4.2.9 and later refuse, on a server listening on
   127.0.0.1, requests whose Host is not local (421). `run` allows the host name of `BASE_URL`,
   the name the proxy (Tailscale Funnel) forwards; other names stay refused, Origin is not checked.
@@ -43,7 +46,7 @@ def main() -> None:
     run(server, settings)
 ```
 
-Depend on a tag: `uv add "mcp-common @ git+https://github.com/ogiermaitre/mcp_common@v0.1.0"`.
+Depend on a tag: `uv add "mcp-common @ git+https://github.com/ogiermaitre/mcp_common@v0.1.2"`.
 `uv lock --upgrade` does not move a tag: write the new one with the same `uv add`.
 
 ### Variables (with the prefix, e.g. `EXAMPLE_MCP_`)

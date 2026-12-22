@@ -11,6 +11,20 @@ logger = logging.getLogger(__name__)
 
 TOKEN_CACHE_SECONDS = 300
 
+CLIENT_REDIRECT_URIS = (
+    'https://claude.ai/api/mcp/auth_callback',
+    'http://localhost:*',
+    'http://127.0.0.1:*',
+)
+"""Where an authorization code may be sent: claude.ai (web, desktop, mobile) and programs on the
+person's own machine (Claude Code listens on a random port). Anyone can present a client to the
+server; without this list, a link prepared by a stranger could have the code sent to their site,
+with only the consent page in the way."""
+
+CLIENT_REGISTRATION_SECONDS = 30 * 24 * 3600
+"""Registration needs no authentication, so by default anyone can fill the store for good. Each
+token obtained or refreshed starts the period again: only unused registrations expire."""
+
 
 class AllowlistGitHubProvider(GitHubProvider):  # pylint: disable=too-many-ancestors
     """GitHub OAuth proxy that only accepts tokens of allowed GitHub accounts.
@@ -31,6 +45,8 @@ class AllowlistGitHubProvider(GitHubProvider):  # pylint: disable=too-many-ances
             # Without a cache every MCP request costs two GitHub API calls (about 0.5 s). The
             # price: a token revoked on GitHub keeps working up to this long.
             cache_ttl_seconds=TOKEN_CACHE_SECONDS,
+            allowed_client_redirect_uris=list(CLIENT_REDIRECT_URIS),
+            client_registration_ttl_seconds=CLIENT_REGISTRATION_SECONDS,
         )
         self.allowed_logins: frozenset[str] = config.allowed_logins
 

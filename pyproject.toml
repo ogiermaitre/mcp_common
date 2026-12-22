@@ -1,6 +1,6 @@
 [project]
 name = "mcp-common"
-version = "0.1.1"
+version = "0.1.2"
 description = "Shared base for personal remote MCP servers: GitHub OAuth with an allowlist, configuration, call log, health endpoint"
 readme = "README.md"
 authors = [
@@ -10,7 +10,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
-    "fastmcp>=4.2.8",
+    "fastmcp>=4.2.11",
 ]
 
 [build-system]
